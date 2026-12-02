@@ -113,3 +113,9 @@ details a { color: #8ab4ff; }
 
 .tabs { position: sticky; top: -10px; z-index: 2; display: flex; gap: 4px; flex-wrap: wrap; margin: 4px -12px 10px; padding: 6px 12px; background: #16171b; border-bottom: 1px solid #2e3038; }
 .tabs button { flex: 1 1 auto; padding: 6px 10px; font-size: 13px; }
+.rend { width: 28px; height: 28px; border-radius: 6px; border: 1px solid #2e3038; flex: none; }
+.rval { width: auto; text-align: center; font-size: 15px; margin-bottom: 8px; }
+.rrow { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; }
+.rrow .rname { width: 9em; flex: none; }
+.rrow .rsw { flex: 1; height: 40px; border-radius: 6px; border: 1px solid #2e3038; }
+.rrow .num { width: 11em; flex: none; text-align: right; font-variant-numeric: tabular-nums; }

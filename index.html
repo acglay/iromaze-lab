@@ -19,6 +19,12 @@
       <p class="hint" id="pipeinfo"></p>
       <nav class="tabs seg2" id="tabs"></nav>
       <section id="bands" data-tab="mix"></section>
+      <section class="ratio" data-tab="ratio">
+        <div class="cubehead"><b>混ぜる比率</b><small class="hint">同じ比率でも、混ぜ方で色が変わる</small></div>
+        <div class="row"><i class="rend" id="rA" title="A"></i><input type="range" id="rt" min="0" max="100" step="1" value="50" aria-label="Bの割合" /><i class="rend" id="rB" title="B"></i></div>
+        <div class="sval rval" id="vrt"></div>
+        <div id="ratioRows"></div>
+      </section>
       <section class="cube" data-tab="view">
         <div class="cubehead">
           <b>色の空間の中の通り道</b>

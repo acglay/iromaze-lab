@@ -46,7 +46,7 @@ const DEFAULT = { ...PRESETS[0], name: "青×黄+近回り", use3: true, arc: "n
 const FAV_KEY = "iromaze-lab-favs-v1";
 const METHOD_COL = { rgb: "#ffffff", lin: "#9ad0ff", hsl: "#ff7ad9", lab: "#b6f36a", lch: "#6af3c0", oklab: "#4fd1ff", oklch: "#3d8bff", ictcp: "#ffe14d", jzazbz: "#ff8a4d", paint: "#ffa94d", ink: "#c792ff" };
 // 見え方の設定(リセットでは変えない「モード」)。URLには既定値と違うものだけ書く
-const MODE_DEFAULTS = { methods: ["rgb", "oklab", "paint"], gamut: "srgb", device: "ideal", gm: "chroma", tm: "rolloff", env: "dark", cvd: "none", scr: "auto", il: "d65", tab: "mix" };
+const MODE_DEFAULTS = { methods: ["rgb", "oklab", "paint"], gamut: "srgb", device: "ideal", gm: "chroma", tm: "rolloff", env: "dark", cvd: "none", scr: "auto", il: "d65", tab: "mix", t: "50" };
 const K_DEFAULT = 1;
 
 const $ = (id) => document.getElementById(id);
@@ -68,7 +68,7 @@ const opts = () => ({ device: state.device, gamut: state.gamut, gamutMap: state.
 }
 
 // ---- URLハッシュ(#a=0000ff&b=ffff00&c=auto&g=p3&dev=srgb …) ----
-const HASH_KEYS = { gamut: "g", device: "dev", gm: "gm", tm: "tm", env: "env", cvd: "cvd", scr: "scr", il: "il", tab: "tab" };
+const HASH_KEYS = { gamut: "g", device: "dev", gm: "gm", tm: "tm", env: "env", cvd: "cvd", scr: "scr", il: "il", tab: "tab", t: "t" };
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
   const hex = (v) => (v && /^[0-9a-f]{6}$/i.test(v) ? "#" + v.toLowerCase() : null);
@@ -535,9 +535,28 @@ function renderSc() {
   ["mL", "mA", "mB"].forEach((id, i) => $(id).addEventListener("input", (e) => { sc.m[i] = Number(e.target.value); renderSc(); }));
 }
 
+// ---- 比率スライダー: 同じ比率で混ぜたとき、方式ごとに何色になるか ----
+function renderRatio() {
+  const t = Math.min(100, Math.max(0, Number(state.t) || 0)) / 100;
+  const hdr = useHdr(), scale = hdr ? 1 : sdrScale(), o = opts();
+  $("rt").value = String(Math.round(t * 100));
+  $("vrt").textContent = `A ${Math.round((1 - t) * 100)}% : B ${Math.round(t * 100)}%`;
+  $("ratioRows").innerHTML = state.methods.map((id) => activeVariants().map((v) => {
+    const out = pipeline(mixPath(id, v.cols(), t, state.gamut), o).xyz;
+    const ok = oklch(out);
+    const hex = rgbToHex(xyzToRgb("srgb", clipTo(out.map((q) => q * scale), "srgb")));
+    return `<div class="rrow" data-m="${id}" data-v="${v.key}" data-hex="${hex}" data-c="${ok.C.toFixed(4)}" data-l="${ok.L.toFixed(4)}">
+      <span class="rname"><span style="color:${METHOD_COL[id]}">■</span> ${SPACE[id].name}${state.use3 ? ` <small>中間色${v.label}</small>` : ""}</span>
+      <i class="rsw" style="background:${cssColor(out, scale)}"></i>
+      <span class="num">${hex} L${ok.L.toFixed(2)} C${ok.C.toFixed(3)}</span>
+    </div>`;
+  }).join("")).join("");
+  const sa = $("rA"), sb = $("rB");
+  sa.style.background = cssColor(colorXYZ("a"), scale); sb.style.background = cssColor(colorXYZ("b"), scale);
+}
 // ---- タブ(欄を1つずつ。全部=縦に並べる)。隠れている欄は描かない(スマホで軽く・canvas は幅0で描けない)----
 const TABS = [
-  { id: "mix", name: "混ぜる" }, { id: "view", name: "図" }, { id: "light", name: "照明" },
+  { id: "mix", name: "混ぜる" }, { id: "ratio", name: "比率" }, { id: "view", name: "図" }, { id: "light", name: "照明" },
   { id: "bd", name: "段差" }, { id: "sc", name: "対比" }, { id: "all", name: "全部" },
 ];
 const shown = (tab) => state.tab === "all" || state.tab === tab;
@@ -547,6 +566,7 @@ function update() {
   document.querySelectorAll("section[data-tab]").forEach((el) => { el.hidden = !shown(el.dataset.tab); });
   renderPipe();
   if (shown("mix")) renderBands();
+  if (shown("ratio")) renderRatio();
   if (shown("view")) renderCube();
   if (shown("light")) renderMeta();
   if (shown("bd")) renderBd();
@@ -661,6 +681,7 @@ segment("il", ILLUMINANTS, "il");
 segment("scr", [{ id: "auto", name: "この画面の力で", note: "P3・HDRに対応していればそのまま出す" }, { id: "sdr", name: "SDRで再現", note: "HDRでも、上限を白にして暗く縮めて見せる" }], "scr");
 segment("device", DEVICES, "device");
 segment("cvd", CVDS, "cvd");
+$("rt").addEventListener("input", (e) => { state.t = e.target.value; renderRatio(); writeHash(); });
 segment("tabs", TABS, "tab", () => $("tabs").scrollIntoView({ block: "nearest" }));
 renderMethods();
 renderKRows();
